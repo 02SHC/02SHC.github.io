@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ko" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PointGPS - 안드로이드 GPS 시뮬레이션 및 테스트 도구</title>
+  <meta name="description" content="소프트루트(SoftRoute)가 개발한 안드로이드 개발자·QA용 모의 위치 및 GPS 시뮬레이션 유틸리티 PointGPS 공식 웹사이트입니다.">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Pretendard / Noto Sans KR Web Fonts -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', 'Noto Sans KR', 'sans-serif'],
+          },
+          colors: {
+            slateDark: '#0B1120',
+            navySurface: '#111A2E',
+            brandBlue: '#3B82F6',
+            brandCyan: '#06B6D4',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #0B1120;
+      color: #F1F5F9;
+      font-family: 'Pretendard', 'Noto Sans KR', sans-serif;
+    }
+    .grid-bg {
+      background-image: linear-gradient(to right, rgba(59, 130, 246, 0.08) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(59, 130, 246, 0.08) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.8); opacity: 0.9; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
+    .gps-pulse::before {
+      content: '';
+      position: absolute;
+      inset: -8px;
+      border-radius: 9999px;
+      background-color: rgba(59, 130, 246, 0.5);
+      animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-500/30 selection:text-blue-200">
+
+  <!-- 1. 헤더 / 내비게이션 바 -->
+  <header class="sticky top-0 z-50 border-b border-slate-800/80 bg-[#0B1120]/85 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <!-- 로고 -->
+      <a href="#" class="flex items-center gap-2.5 group">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-blue-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.33-6-10a6 6 0 1112 0c0 4.67-6 10-6 10z" />
+            <circle cx="12" cy="11" r="2.2" fill="currentColor" stroke="none" />
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <span class="text-lg font-bold tracking-tight text-white">Point<span class="text-blue-400">GPS</span></span>
+          <span class="hidden sm:block text-[10px] text-slate-400 font-medium tracking-wider">BY SOFTROUTE</span>
+        </div>
+      </a>
+
+      <!-- 데스크톱 메뉴 -->
+      <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-300">
+        <a href="#features" class="hover:text-blue-400 transition-colors">주요 기능</a>
+        <a href="#policy" class="hover:text-blue-400 transition-colors">개인정보처리방침</a>
+        <a href="#support" class="hover:text-blue-400 transition-colors">지원 및 사업자 정보</a>
+      </nav>
+
+      <!-- 모바일 메뉴 버튼 -->
+      <button id="mobile-menu-btn" aria-label="메뉴 열기" class="md:hidden p-2 rounded-lg text-slate-300 hover:bg-slate-800 transition-colors">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- 모바일 드롭다운 메뉴 -->
+    <div id="mobile-menu" class="hidden md:hidden border-t border-slate-800 bg-[#0F172A] px-4 py-3 space-y-2 text-sm font-medium">
+      <a href="#features" class="block py-2 text-slate-200 hover:text-blue-400">주요 기능</a>
+      <a href="#policy" class="block py-2 text-slate-200 hover:text-blue-400">개인정보처리방침</a>
+      <a href="#support" class="block py-2 text-slate-200 hover:text-blue-400">지원 및 사업자 정보</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- 2. 히어로 섹션 -->
+    <section class="relative overflow-hidden grid-bg pt-14 pb-20 sm:pt-20 sm:pb-28 border-b border-slate-800/70">
+      <!-- 배경 그라데이션 효과 -->
+      <div class="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[720px] h-[420px] bg-blue-600/15 blur-[120px] rounded-full"></div>
+
+      <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <!-- 좌측 텍스트 영역 -->
+        <div class="lg:col-span-7 text-center lg:text-left">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-400/25 text-blue-300 text-xs font-semibold mb-6">
+            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+            Android 개발자 · QA 위치 테스트 유틸리티
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.2] mb-6">
+            안드로이드 위치 기반<br class="hidden sm:inline" />
+            기능 검증을 위한<br />
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">정밀 GPS 시뮬레이션 도구</span>
+          </h1>
+
+          <p class="text-base sm:text-lg text-slate-300 leading-relaxed max-w-xl mx-auto lg:mx-0 mb-8">
+            <strong class="text-white">PointGPS</strong>는 안드로이드 앱 개발자, QA 엔지니어 및 위치 기반 서비스 검증 환경을 위해 설계된 모의 위치(Mock Location) 테스트 유틸리티입니다. 지도 기반 좌표 선택과 직관적인 인터페이스로 개발·시뮬레이션 작업을 효율화합니다.
+          </p>
+
+          <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
+            <a href="#" id="play-store-btn" class="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white font-semibold shadow-lg shadow-blue-600/25 transition-all">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M3.609 1.814L13.792 12 3.61 22.186a1.99 1.99 0 01-.61-1.436V3.25c0-.56.233-1.067.609-1.436zm11.24 11.24l2.46 2.46-11.26 6.453 8.8-8.913zm3.69-2.115l2.415 1.384c.728.417.728 1.468 0 1.885l-2.414 1.384-2.668-2.668 2.667-1.985zM6.05 2.033l11.26 6.453-2.46 2.46-8.8-8.913z"/>
+              </svg>
+              Google Play에서 다운로드
+            </a>
+            <a href="#features" class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition-colors">
+              주요 기능 살펴보기
+            </a>
+          </div>
+
+          <p class="mt-4 text-xs text-slate-400">
+            * Android 개발자 옵션의 '모의 위치 앱 선택' 기능과 연동하여 합법적인 테스트·개발 목적으로 사용됩니다.
+          </p>
+        </div>
+
+        <!-- 우측 스마트폰 지도 인터페이스 목업 -->
+        <div class="lg:col-span-5 flex justify-center">
+          <div class="relative w-[285px] sm:w-[310px] rounded-[2.5rem] p-3 bg-slate-900 border border-slate-700 shadow-2xl shadow-blue-950/60">
+            <!-- 상단 노치 -->
+            <div class="w-24 h-5 bg-slate-950 rounded-b-xl mx-auto mb-2"></div>
+
+            <!-- 앱 화면 영역 -->
+            <div class="rounded-[1.8rem] overflow-hidden bg-[#0E172A] border border-slate-800 flex flex-col h-[500px]">
+              <!-- 앱 상단 바 -->
+              <div class="px-4 py-3 bg-[#111C33] border-b border-slate-800 flex items-center justify-between">
+                <span class="text-xs font-bold text-white tracking-wide">Point<span class="text-blue-400">GPS</span></span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-medium">테스트 모드 대기</span>
+              </div>
+
+              <!-- 가상 지도 그래픽 -->
+              <div class="relative flex-1 bg-[#13203A] overflow-hidden">
+                <!-- SVG 도로망/지형 패턴 -->
+                <svg class="absolute inset-0 w-full h-full opacity-40" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <pattern id="mapGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+                      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#334155" stroke-width="0.8"/>
+                    </pattern>
+                  </defs>
+                  <rect width="100%" height="100%" fill="url(#mapGrid)" />
+                  <path d="M-10 80 Q 110 120, 290 60" stroke="#1E3A8A" stroke-width="10" fill="none"/>
+                  <path d="M40 310 Q 150 180, 260 20" stroke="#1D4ED8" stroke-width="6" fill="none"/>
+                  <path d="M-10 210 L 310 185" stroke="#334155" stroke-width="5" fill="none"/>
+                  <circle cx="155" cy="165" r="54" fill="rgba(59,130,246,0.12)" stroke="rgba(59,130,246,0.35)" stroke-dasharray="4 4"/>
+                </svg>
+
+                <!-- 선택된 위치 핀 -->
+                <div class="absolute top-[46%] left-[52%] -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+                  <div class="relative gps-pulse w-5 h-5 rounded-full bg-blue-500 border-2 border-white shadow-lg flex items-center justify-center">
+                    <div class="w-1.5 h-1.5 rounded-full bg-white"></div>
+                  </div>
+                  <div class="mt-2 px-2.5 py-1 rounded-lg bg-slate-900/90 border border-blue-400/40 text-[10px] font-mono text-blue-200 shadow-lg whitespace-nowrap">
+                    35.8468° N, 127.1294° E
+                  </div>
+                </div>
+
+                <!-- 우측 하단 지도 컨트롤 UI -->
+                <div class="absolute right-3 bottom-3 flex flex-col gap-2">
+                  <div class="w-8 h-8 rounded-lg bg-slate-900/90 border border-slate-700 flex items-center justify-center text-slate-300 text-sm font-bold">+</div>
+                  <div class="w-8 h-8 rounded-lg bg-slate-900/90 border border-slate-700 flex items-center justify-center text-slate-300 text-sm font-bold">−</div>
+                </div>
+              </div>
+
+              <!-- 앱 하단 컨트롤 패널 -->
+              <div class="p-4 bg-[#111C33] border-t border-slate-800 space-y-3">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="text-slate-400">위도 / 경도</span>
+                  <span class="font-mono text-slate-200">35.8468, 127.1294</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="py-2 rounded-lg bg-blue-600 text-center text-xs font-semibold text-white">시뮬레이션 시작</div>
+                  <div class="py-2 rounded-lg bg-slate-800 text-center text-xs font-medium text-slate-300 border border-slate-700">좌표 초기화</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 주요 기능 섹션 -->
+    <section id="features" class="py-20 sm:py-24 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-2xl mx-auto mb-14">
+        <span class="text-blue-400 text-sm font-semibold tracking-wider uppercase">Features</span>
+        <h2 class="mt-2 text-2xl sm:text-4xl font-bold text-white">개발과 테스트에 집중한 핵심 기능</h2>
+        <p class="mt-4 text-slate-400 text-sm sm:text-base">
+          복잡한 설정 없이 안드로이드 환경에서 위치 기반 앱의 동작을 정확하고 안정적으로 검증할 수 있습니다.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- 카드 1 -->
+        <div class="p-6 rounded-2xl bg-[#111A2E] border border-slate-800 hover:border-blue-500/50 transition-colors">
+          <div class="w-11 h-11 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center mb-5">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="8"/><path stroke-linecap="round" d="M12 2v4m0 12v4M2 12h4m12 0h4"/>
+            </svg>
+          </div>
+          <h3 class="text-lg font-bold text-white mb-2">정밀 좌표 지정 및 지도 기반 선택</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">
+            지도 위에서 원하는 지점을 직접 탭하거나 위도·경도 수치를 정밀하게 입력해 테스트 기준 좌표를 손쉽게 설정할 수 있습니다.
+          </p>
+        </div>
+
+        <!-- 카드 2 -->
+        <div class="p-6 rounded-2xl bg-[#111A2E] border border-slate-800 hover:border-blue-500/50 transition-colors">
+          <div class="w-11 h-11 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center mb-5">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+            </svg>
+          </div>
+          <h3 class="text-lg font-bold text-white mb-2">네이버 지도 SDK 연동</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">
+            국내 지형과 도로 환경에 최적화된 네이버 지도 SDK를 연동하여 실제 서비스 환경과 유사한 직관적인 지도 탐색과 위치 확인을 지원합니다.
+          </p>
+        </div>
+
+        <!-- 카드 3 -->
+        <div class="p-6 rounded-2xl bg-[#111A2E] border border-slate-800 hover:border-blue-500/50 transition-colors">
+          <div class="w-11 h-11 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center mb-5">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+          </div>
+          <h3 class="text-lg font-bold text-white mb-2">간편한 테스트 · 시뮬레이션 모드</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">
+            원탭으로 모의 위치 시뮬레이션을 시작·중지할 수 있으며, QA 검증 시나리오에 따라 위치 상태를 빠르고 명확하게 전환할 수 있습니다.
+          </p>
+        </div>
+
+        <!-- 카드 4 -->
+        <div class="p-6 rounded-2xl bg-[#111A2E] border border-slate-800 hover:border-blue-500/50 transition-colors">
+          <div class="w-11 h-11 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center mb-5">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+            </svg>
+          </div>
+          <h3 class="text-lg font-bold text-white mb-2">광고 제거 구독 옵션 (월 1,990원)</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">
+            기본 기능은 무료로 제공되며, 집중도 높은 개발 및 테스트 환경이 필요한 사용자를 위해 Google Play 인앱 결제로 월 1,990원 광고 제거 구독을 제공합니다.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 개인정보처리방침 및 이용약관 섹션 -->
+    <section id="policy" class="py-16 sm:py-20 bg-[#0E1628] border-t border-b border-slate-800/80">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-10">
+          <span class="text-blue-400 text-sm font-semibold tracking-wider uppercase">Policy & Terms</span>
+          <h2 class="mt-2 text-2xl sm:text-3xl font-bold text-white">개인정보처리방침 및 이용 안내</h2>
+          <p class="mt-3 text-sm text-slate-400">
+            소프트루트(SoftRoute)는 이용자의 개인정보를 보호하며 관련 법령 및 Google Play 정책을 준수합니다.
+          </p>
+        </div>
+
+        <div class="space-y-4">
+          <!-- 아코디언 1 -->
+          <div class="rounded-2xl bg-[#111A2E] border border-slate-800 overflow-hidden">
+            <button type="button" class="policy-toggle w-full px-6 py-4 flex items-center justify-between text-left font-semibold text-white hover:bg-slate-800/40 transition-colors">
+              <span>1. 위치 정보 및 기기 데이터 처리 안내</span>
+              <svg class="w-5 h-5 text-slate-400 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div class="policy-content px-6 pb-5 text-sm text-slate-300 leading-relaxed border-t border-slate-800/60 pt-4">
+              PointGPS는 지도 표시 및 사용자가 지정한 테스트용 모의 위치 시뮬레이션 기능을 제공하기 위해서만 안드로이드 위치 권한을 사용합니다. 사용자가 설정한 테스트 좌표는 별도의 외부 서버로 수집·저장·판매하지 않으며 기기 내에서 처리됩니다.
+            </div>
+          </div>
+
+          <!-- 아코디언 2 -->
+          <div class="rounded-2xl bg-[#111A2E] border border-slate-800 overflow-hidden">
+            <button type="button" class="policy-toggle w-full px-6 py-4 flex items-center justify-between text-left font-semibold text-white hover:bg-slate-800/40 transition-colors">
+              <span>2. 제3자 SDK (Google AdMob · Play Billing) 고지</span>
+              <svg class="w-5 h-5 text-slate-400 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div class="policy-content px-6 pb-5 text-sm text-slate-300 leading-relaxed border-t border-slate-800/60 pt-4 space-y-2">
+              <p>• <strong>Google AdMob:</strong> 무료 버전의 광고 제공을 위해 광고 식별자 및 기본 진단 데이터가 Google AdMob 정책에 따라 처리될 수 있습니다.</p>
+              <p>• <strong>Google Play Billing:</strong> 광고 제거 구독(월 1,990원) 결제는 Google Play 인앱 결제 시스템을 통해 안전하게 처리되며, 당사는 카드 번호 등 민감한 결제 정보를 직접 수집하거나 보관하지 않습니다.</p>
+              <p>• <strong>네이버 지도 SDK:</strong> 지도 렌더링 및 지리 정보 표시를 위해 네이버 클라우드 플랫폼의 지도 SDK가 사용됩니다.</p>
+            </div>
+          </div>
+
+          <!-- 아코디언 3 -->
+          <div class="rounded-2xl bg-[#111A2E] border border-slate-800 overflow-hidden">
+            <button type="button" class="policy-toggle w-full px-6 py-4 flex items-center justify-between text-left font-semibold text-white hover:bg-slate-800/40 transition-colors">
+              <span>3. 합법적 이용 목적 및 책임 고지</span>
+              <svg class="w-5 h-5 text-slate-400 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div class="policy-content px-6 pb-5 text-sm text-slate-300 leading-relaxed border-t border-slate-800/60 pt-4">
+              본 애플리케이션은 안드로이드 앱 개발, QA 테스트 및 위치 기반 기능 시뮬레이션 등 <strong>합법적인 목적</strong>으로만 사용되어야 합니다. 타 서비스의 이용약관을 위반하거나 부정한 목적으로 사용하는 행위에 대해서는 이용자가 모든 책임을 집니다.
+            </div>
+          </div>
+        </div>
+
+        <p class="mt-6 text-center text-xs text-slate-500">
+          시행일: 2026년 1월 1일 · 개인정보 보호 및 약관 문의: <a href="mailto:support@softroute.kr" class="text-blue-400 hover:underline">support@softroute.kr</a>
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- 5. 지원 및 사업자 정보 푸터 -->
+  <footer id="support" class="bg-[#080D1A] py-12 text-sm text-slate-400">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 pb-8 border-b border-slate-800/80">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <span class="text-lg font-bold text-white">Point<span class="text-blue-400">GPS</span></span>
+            <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">Official Site</span>
+          </div>
+          <p class="text-slate-400 leading-relaxed max-w-md">
+            안드로이드 개발자와 QA 팀을 위한 신뢰할 수 있는 위치 시뮬레이션 유틸리티. 앱 이용 중 문의사항이나 기술 지원이 필요하시면 아래 이메일로 연락해 주세요.
+          </p>
+        </div>
+
+        <div class="md:text-right space-y-1.5 text-sm">
+          <p><span class="text-slate-500">상호(개발사):</span> <strong class="text-slate-200">소프트루트 (SoftRoute)</strong></p>
+          <p><span class="text-slate-500">Google Play 개발자명:</span> <span class="text-slate-200">Point GPS Dev</span></p>
+          <p><span class="text-slate-500">사업장 소재지:</span> <span class="text-slate-200">전북특별자치도 전주시 덕진구</span></p>
+          <p><span class="text-slate-500">고객 지원 / 문의:</span> <a href="mailto:support@softroute.kr" class="text-blue-400 hover:underline">support@softroute.kr</a></p>
+        </div>
+      </div>
+
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        <p>© 2026 SoftRoute. All rights reserved.</p>
+        <div class="flex items-center gap-4">
+          <a href="#features" class="hover:text-slate-300 transition-colors">주요 기능</a>
+          <a href="#policy" class="hover:text-slate-300 transition-colors">개인정보처리방침</a>
+          <a href="#support" class="hover:text-slate-300 transition-colors">고객 지원</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 다운로드 안내 모달 (alert 대체) -->
+  <div id="download-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-[#111A2E] border border-slate-700 p-6 shadow-2xl text-center">
+      <h3 class="text-lg font-bold text-white mb-2">Google Play 출시 준비 중</h3>
+      <p class="text-sm text-slate-300 mb-5 leading-relaxed">
+        PointGPS 스토어 등록이 완료되면 이 버튼에 실제 Google Play 다운로드 링크가 연결됩니다.
+      </p>
+      <button id="close-modal-btn" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold transition-colors">
+        확인
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // 모바일 메뉴 토글
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    mobileMenuBtn.addEventListener('click', () => {
+      mobileMenu.classList.toggle('hidden');
+    });
+    mobileMenu.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+    });
+
+    // 개인정보처리방침 아코디언 토글
+    document.querySelectorAll('.policy-toggle').forEach(button => {
+      button.addEventListener('click', () => {
+        const content = button.nextElementSibling;
+        const icon = button.querySelector('svg');
+        content.classList.toggle('hidden');
+        icon.classList.toggle('rotate-180');
+      });
+    });
+
+    // 다운로드 버튼 안내 모달 (임시 링크 안내)
+    const playStoreBtn = document.getElementById('play-store-btn');
+    const downloadModal = document.getElementById('download-modal');
+    const closeModalBtn = document.getElementById('close-modal-btn');
+
+    playStoreBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      downloadModal.classList.remove('hidden');
+    });
+    closeModalBtn.addEventListener('click', () => {
+      downloadModal.classList.add('hidden');
+    });
+    downloadModal.addEventListener('click', (e) => {
+      if (e.target === downloadModal) downloadModal.classList.add('hidden');
+    });
+  </script>
+</body>
+</html>
